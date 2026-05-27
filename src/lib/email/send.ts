@@ -5,6 +5,7 @@ import { WelcomeEmail } from "./templates/welcome";
 import { PaymentConfirmationEmail } from "./templates/payment-confirmation";
 import { PlanGrantedEmail } from "./templates/plan-granted";
 import { PackPurchaseConfirmationEmail } from "./templates/pack-purchase-confirmation";
+import { NewsletterConfirmEmail } from "./templates/newsletter-confirm";
 
 type DispatchResult =
   | { ok: true; id: string | null; skipped?: boolean }
@@ -162,6 +163,35 @@ export async function sendPackPurchaseConfirmation(
       return { ok: false, error: error?.message ?? "send_failed" };
     }
     await recordDispatch(user.id, "pack_purchase", data.id);
+    return { ok: true, id: data.id };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/**
+ * P2.1 RODO art. 38 Double Opt-In: confirmation email z linkiem do /api/newsletter/confirm?token=...
+ * Wysyłany przy POST /api/newsletter zaraz po insertcie z confirm_token.
+ * NIE jest idempotentny (każdy nowy zapis = nowy token = nowy email).
+ */
+export async function sendNewsletterConfirm(
+  email: string,
+  confirmUrl: string,
+): Promise<DispatchResult> {
+  if (!isResendConfigured()) return { ok: false, error: "resend_not_configured" };
+  try {
+    const resend = getResendClient();
+    const html = await render(NewsletterConfirmEmail({ confirmUrl }));
+    const { data, error } = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: email,
+      replyTo: EMAIL_REPLY_TO,
+      subject: "Potwierdź zapis do newslettera agentcv",
+      html,
+    });
+    if (error || !data) {
+      return { ok: false, error: error?.message ?? "send_failed" };
+    }
     return { ok: true, id: data.id };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
