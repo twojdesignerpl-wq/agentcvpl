@@ -72,8 +72,31 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const stripe = getStripeServer();
-    const existingCustomerId = (user.app_metadata as { stripe_customer_id?: string } | null)
+    const rawCustomerId = (user.app_metadata as { stripe_customer_id?: string } | null)
       ?.stripe_customer_id;
+
+    // Defensywnie: stripe_customer_id moze pochodzic z innego mode (TEST vs LIVE)
+    // po przesiadce, albo customer mogl byc usuniety w Stripe Dashboard. Sprawdz
+    // czy istnieje w aktualnym mode — jesli nie, traktuj jako nowego klienta.
+    let existingCustomerId: string | undefined = undefined;
+    if (rawCustomerId) {
+      try {
+        const c = await stripe.customers.retrieve(rawCustomerId);
+        if (!c.deleted) existingCustomerId = rawCustomerId;
+      } catch (e) {
+        const err = e as { code?: string; type?: string };
+        if (err.code === "resource_missing" || err.type === "StripeInvalidRequestError") {
+          // Customer nie istnieje w current mode — pozwol Stripe utworzyc nowego.
+          console.warn(
+            "[/api/stripe/checkout] stale stripe_customer_id w app_metadata, ignoruje:",
+            rawCustomerId,
+          );
+          existingCustomerId = undefined;
+        } else {
+          throw e;
+        }
+      }
+    }
 
     const metadata = {
       user_id: user.id,
