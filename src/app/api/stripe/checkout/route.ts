@@ -151,9 +151,29 @@ export async function POST(request: Request): Promise<Response> {
 
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
-    console.error("[/api/stripe/checkout] Błąd:", err);
+    // Diagnostyczne body: Stripe rzuca StripeError z type+code+param. Wystawiamy
+    // w response zeby diagnoza nie wymagala Vercel logs. Sensitive (klucze, etc.)
+    // nie wyciekaja - Stripe nigdy nie zwraca sekretow w err message.
+    const e = err as {
+      type?: string;
+      code?: string;
+      param?: string;
+      message?: string;
+      statusCode?: number;
+      raw?: { message?: string };
+    };
+    const detail = {
+      type: e.type ?? "unknown",
+      code: e.code ?? null,
+      param: e.param ?? null,
+      message: e.message ?? e.raw?.message ?? String(err),
+    };
+    console.error("[/api/stripe/checkout] Błąd:", detail);
     return NextResponse.json(
-      { error: "Nie udało się utworzyć płatności. Spróbuj ponownie za chwilę." },
+      {
+        error: "Nie udało się utworzyć płatności. Spróbuj ponownie za chwilę.",
+        detail,
+      },
       { status: 500 },
     );
   }
