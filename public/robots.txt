@@ -1,42 +1,74 @@
 User-agent: *
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 # AI crawlers explicitly allowed (agentcv is AI-friendly) — except private routes
 User-agent: GPTBot
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: Claude-Web
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 User-agent: CCBot
 Allow: /
 Disallow: /kreator
+Disallow: /admin
+Disallow: /auth
 Disallow: /api
+Disallow: /konto
+Disallow: /subskrypcja
 
 Sitemap: https://agentcv.pl/sitemap.xml
