@@ -172,6 +172,77 @@ export async function POST(request: Request): Promise<Response> {
         }
         break;
       }
+      case "charge.refunded": {
+        // P3 refund handler: jesli refund pelny → revert plan do free + audit.
+        // Dla pro_pack: deactivate plan_credits (active=false, credits_remaining=0).
+        // Dla subscription: Stripe wysle takze subscription.deleted, ale tu zerujemy plan natychmiast.
+        const charge = event.data.object as Stripe.Charge;
+        const refunded = charge.amount_refunded;
+        const total = charge.amount;
+        const fullyRefunded = refunded >= total;
+
+        if (!fullyRefunded) {
+          // Partial refund — nie zmieniamy planu, tylko log.
+          console.log(
+            "[stripe:webhook] charge.refunded partial",
+            charge.id,
+            refunded,
+            "/",
+            total,
+          );
+          break;
+        }
+
+        const customerId =
+          typeof charge.customer === "string" ? charge.customer : charge.customer?.id;
+        if (!customerId) {
+          console.log("[stripe:webhook] charge.refunded bez customer", charge.id);
+          break;
+        }
+
+        const admin = createSupabaseServiceClient();
+        // Znajdz usera po stripe_customer_id w plan_credits
+        // (zapisywane przy checkout pack purchase).
+        const { data: users } = await admin
+          .from("plan_credits")
+          .select("user_id")
+          .eq("stripe_customer_id", customerId)
+          .limit(1)
+          .maybeSingle();
+
+        const userId = users?.user_id ?? null;
+        if (!userId) {
+          // Fallback: szukaj w plan_grants po webhook_event_id z tego customer
+          // (rzadkie — gdy plan_credits nie istnieje bo to subscription, nie pack).
+          // Lepiej: lista wszystkich uzytkownikow z stripe_customer_id w app_metadata
+          // i match. Nie ma efficient query — pomijamy, oczekujemy ze subscription.deleted
+          // obsluzy subscription refunds.
+          console.log(
+            "[stripe:webhook] charge.refunded — user not found by customer",
+            customerId,
+          );
+          break;
+        }
+
+        // Deactivate pack credits (jesli to byl pack purchase)
+        if (charge.payment_intent) {
+          await admin
+            .from("plan_credits")
+            .update({ active: false, credits_remaining: 0 })
+            .eq("stripe_customer_id", customerId)
+            .eq("active", true);
+        }
+
+        // Revert plan do free
+        await updateUserPlan(
+          userId,
+          "free",
+          customerId,
+          `Stripe charge.refunded (charge=${charge.id})`,
+          event.id,
+        );
+        break;
+      }
       default:
         // ignorujemy inne eventy
         break;

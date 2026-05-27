@@ -10,6 +10,7 @@ const LIMITS: Record<string, number> = {
   "/api/pdf": 10,
   "/api/docx": 20,
   "/api/newsletter": 5,
+  "/api/newsletter/confirm": 20, // P2.1 DOI confirm link click — userzy moga klikac kilka razy
   "/api/fetch-job": 5,
   "/api/og": 60,
   "/api/resend/inbound": 60, // Resend webhook — 1 email/s peak
