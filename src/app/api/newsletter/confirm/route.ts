@@ -32,21 +32,19 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const admin = createSupabaseServiceClient();
-    const { data, error } = await admin
+    const { error } = await admin
       .from("newsletter_subscribers")
       .update({ confirmed_at: new Date().toISOString() })
       .eq("confirm_token", token)
-      .is("confirmed_at", null)
-      .select("id")
-      .maybeSingle();
+      .is("confirmed_at", null);
 
     if (error) {
       console.error("[/api/newsletter/confirm]", error.message);
       return NextResponse.redirect(`${siteUrl}/?newsletter=error`, { status: 303 });
     }
 
-    // data = null oznacza: token nie istnieje LUB juz potwierdzony.
-    // Z punktu widzenia uzytkownika oba = "OK, zapis aktywny" — nie ujawniamy ktore.
+    // Pusty UPDATE (token nie istnieje LUB juz potwierdzony) — z punktu widzenia
+    // uzytkownika oba = "OK, zapis aktywny", nie ujawniamy ktore.
     return NextResponse.redirect(`${siteUrl}/?newsletter=confirmed`, { status: 303 });
   } catch (err) {
     console.error("[/api/newsletter/confirm]", (err as Error).message);

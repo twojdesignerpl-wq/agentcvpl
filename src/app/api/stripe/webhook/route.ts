@@ -201,16 +201,16 @@ export async function POST(request: Request): Promise<Response> {
         }
 
         const admin = createSupabaseServiceClient();
-        // Znajdz usera po stripe_customer_id w app_metadata
-        // (zapisywane w updateUserPlan przy pierwszym checkout).
-        const { data: users, error: usersErr } = await admin
+        // Znajdz usera po stripe_customer_id w plan_credits
+        // (zapisywane przy checkout pack purchase).
+        const { data: users } = await admin
           .from("plan_credits")
           .select("user_id")
           .eq("stripe_customer_id", customerId)
           .limit(1)
           .maybeSingle();
 
-        let userId = users?.user_id ?? null;
+        const userId = users?.user_id ?? null;
         if (!userId) {
           // Fallback: szukaj w plan_grants po webhook_event_id z tego customer
           // (rzadkie — gdy plan_credits nie istnieje bo to subscription, nie pack).
